@@ -8,14 +8,18 @@ on:
       - 'build.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+      - 'gradlew'
       - 'app/**'
       - 'coui/**'
-      - 'plugin-examples/**'
-      - 'plugin-test-suite/**'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag (example: v2.8-ace5). Leave blank to build artifacts only."
+        required: false
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -24,41 +28,47 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Create Unix Gradle wrapper launcher
-        run: |
-          cat > gradlew <<'EOF'
-          #!/bin/sh
-          APP_HOME=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-          CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
-          exec java ${JAVA_OPTS:-} ${GRADLE_OPTS:-} -Dorg.gradle.appname=gradlew -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"
-          EOF
-          chmod +x gradlew
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Validate project
-        run: |
-          test -f settings.gradle.kts
-          test -f gradle/wrapper/gradle-wrapper.jar
-          test -f gradle/wrapper/gradle-wrapper.properties
-          test -f app/build.gradle.kts
-
-      - name: Build debug APK
+      - name: Build APKs
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/*.apk dist/Dolphy-2.8-Ace5-debug.apk
+          cp app/build/outputs/apk/release/*.apk dist/Dolphy-2.8-Ace5-release.apk
 
-      - name: Upload APK
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: shark-dolphy-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Dolphy-2.8-Ace5-APKs
+          path: dist/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: Dolphy 2.8 Ace 5 — ${{ inputs.release_tag }}
+          generate_release_notes: true
+          files: dist/Dolphy-2.8-Ace5-release.apk
+          body: |
+            Android release-variant APK for the Ace 5 Bluetooth diagnostics patch.
+
+            The Bluetooth Jammer screen is now read-only diagnostics. RFCOMM flooding, pairing/bond manipulation, SDP loops, inquiry cycling, GATT churn/read loops, and BlueZ raw-command probing are removed from this screen.
+
+            Signing: the supplied Gradle configuration uses the Android debug key. This is a test/sideload build, not a production-key release.
+
+            See README.md and CHANGELOG-ACE5.md for full details and validation status.
