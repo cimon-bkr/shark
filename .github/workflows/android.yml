@@ -3,6 +3,15 @@ name: Android APK
 on:
   push:
     branches: [main]
+    paths:
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'app/**'
+      - 'coui/**'
+      - 'plugin-examples/**'
+      - 'plugin-test-suite/**'
   workflow_dispatch:
 
 permissions:
