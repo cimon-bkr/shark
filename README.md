@@ -4,7 +4,7 @@ This repository is the build/release home for the Dolphy 2.8 Ace 5 Bluetooth dia
 
 ## Source import is required before CI can build
 
-The GitHub repository currently contains only its build/release scaffolding. Import the **contents** of the extracted `Dolphy-App/` directory from [Dolphy-2.8-Ace5-Patched-Source.zip](https://github.com/cimon-bkr/shark/releases) into the repository root (do not put the entire project inside another nested directory). The source archive is also attached to the ChatGPT conversation that prepared this patch.
+The GitHub repository currently contains only its build/release scaffolding. Import the **contents** of the extracted `Dolphy-App/` directory from the patched source ZIP attached to the ChatGPT conversation that prepared this patch. Put the files directly in the repository root (do not put the project inside another nested directory).
 
 Required root files include `settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `gradle/wrapper/`, `app/`, and `coui/`. Keep the included `LICENSE`, `README.md`, and `CHANGELOG-ACE5.md`.
 
