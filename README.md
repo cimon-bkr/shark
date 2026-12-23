@@ -1,53 +1,50 @@
-# Shark — Dolphy 2.8 Ace 5 build
+# Shark — Android Bluetooth diagnostics fork
 
-This repository is the build/release home for the Dolphy 2.8 Ace 5 Bluetooth diagnostics patch.
+Shark is a mobile-first fork/build of Dolphy 2.8, prepared for the OnePlus Ace 5 (CPH2691). The Android app label and published APK are named **Shark**. The original application ID is retained so this build can update an existing installation with the same package.
 
-## Mobile-only source handoff
+## Build input
 
-The upstream developer's GitHub account/repository is unavailable, so the patched source archive is the build input. The workflow now accepts that archive as an asset on a **source release**; no PC, Git, Termux, or multi-file upload is needed.
+The workflow uses the patched source archive attached to the GitHub release tagged `source`, with the exact asset name `Dolphy-2.8-Ace5-Patched-Source.zip`. It applies the maintained fork patch in `patches/shark-native-discovery.patch`, then builds the Android project.
 
-1. In the GitHub mobile app or browser, open **cimon-bkr/shark → Releases → Create a new release**.
-2. Use tag `source-v2.8-ace5`.
-3. Attach the patched archive named exactly `Dolphy-2.8-Ace5-Patched-Source.zip`.
-4. Publish the release. This starts the Android build automatically. The workflow extracts the `Dolphy-App/` project from the ZIP and builds both APK variants.
-5. The finished APK is published separately as release `v2.8-ace5`; the source release does not trigger a loop.
+To rebuild from GitHub mobile:
+1. Open **Actions → Android APK → Run workflow**.
+2. Optionally enter a release tag. Leave it blank to create workflow artifacts only.
+3. When the workflow succeeds, find **Shark-APKs** under the run's artifacts, or open the APK release.
 
-The source ZIP must be the patched archive, not the untouched upstream archive.
+## Shark changes
 
-## Patch details
+### Android-native Bluetooth discovery
 
-The Bluetooth Jammer screen was converted into read-only Android Bluetooth diagnostics.
+The Bluetooth device picker uses Android's native Bluetooth APIs:
+- Classic Bluetooth discovery via `BluetoothAdapter.startDiscovery()`.
+- BLE scanning via `BluetoothLeScanner`.
+- Runtime permission results restart the scan automatically after the user grants access.
+- If a device is first found without a name and a later scan result supplies one, the list updates the device entry.
+- The diagnostics view uses the selected scan name as a fallback if Android's cached remote-device name is unavailable.
 
-**Now reports**
-- Whether Android exposes a Bluetooth adapter and whether it is enabled.
-- Selected device name/address when available.
-- Current bond state: bonded, pairing in progress, or not bonded.
-- Permission/adapter limitations when Android prevents a read.
-- Device/bond state refresh every five seconds while the screen is open.
+Discovery is ordinary OS-managed Bluetooth inquiry/scanning. It does not pair with or connect to discovered devices.
 
-**Removed from this screen**
-- 24 parallel RFCOMM connection loops and repeated payload writes.
-- Automatic pairing requests and bond cancellation/removal.
-- Repeated SDP UUID fetches and Bluetooth discovery start/stop cycling.
-- Repeated GATT connect/disconnect, service discovery and characteristic reads.
-- Root shell probing for BlueZ binaries and `l2ping` / `hcitool` command execution.
-- Attack counters, worker jobs, socket tracking and stop-time bond manipulation.
+### Read-only diagnostics
 
-The engine no longer opens RFCOMM sockets, initiates pairing, removes bonds, performs service discovery, connects to GATT, sends Bluetooth packets, or executes shell commands. It uses Android's native Bluetooth framework (Fluoride) for passive state reads. Root, kernel, firmware, bootloader and root-manager components are not modified.
+The selected-device screen reports adapter state, the device address/name when available, and bond state. It refreshes the state every five seconds.
 
-The catalogue and screen wording now say **Bluetooth diagnostics**, not **Bluetooth Jammer**. Other Dolphy modules were not rewritten; this patch does not imply that every other Bluetooth/BLE feature in the app is passive.
+The old Bluetooth Jammer engine was replaced on this screen. It does not:
+- Open RFCOMM sockets or repeatedly write payloads.
+- Initiate pairing or remove/cancel bonds.
+- Loop SDP requests or repeatedly cycle inquiry.
+- Connect/disconnect GATT or flood service/characteristic requests.
+- Execute root shell commands or probe for BlueZ tools such as `hcitool` / `l2ping`.
 
-## Build and release
+Android uses its native Bluetooth stack (Fluoride); BlueZ command-line utilities are not required.
 
-Once the extracted source is imported:
-1. Push the project to `main` to run the APK build.
-2. Open **Actions → Android APK → Run workflow**.
-3. Enter a release tag such as `v2.8-ace5` to publish a GitHub Release, or leave it blank to build workflow artifacts only.
+**Scope:** the Bluetooth Jammer screen is now a discovery and diagnostics screen. Other Dolphy Bluetooth/BLE modules were not all rewritten or audited as part of this focused patch; do not assume every feature elsewhere in the app is passive.
 
-The workflow builds both debug and release variants. The release variant currently uses the project's Android **debug signing key**. It is suitable for testing/sideloading, not a production signing identity. No private signing key is stored in this repository.
+## Build and signing
 
-## Validation status
+GitHub Actions builds debug and release APK variants. The output files are `Shark-debug.apk` and `Shark-release.apk`. The release variant currently uses the project's Android **debug signing key**; it is for testing/sideloading, not a production signing identity. No private signing key is stored in this repository.
 
-The source patch and ZIP archive were prepared and archive integrity was checked. The local environment could not download Gradle because outbound network access to `services.gradle.org` is unavailable. No APK has been compiled, installed, runtime-tested on the OnePlus Ace 5 CPH2691, or released yet. CI will be the first full build after the source import.
+## Validation
 
-See `CHANGELOG-ACE5.md` for the focused change log. The source retains its GNU GPL v3 license and upstream notices.
+The source archive was integrity-checked and the fork patch was verified against its source tree. A successful CI build and runtime testing on the OnePlus Ace 5 CPH2691 are still required before treating the APK as validated.
+
+The project retains its upstream GNU GPL v3 license and notices.
