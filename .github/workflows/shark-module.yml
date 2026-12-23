@@ -1,0 +1,41 @@
+name: Build Shark Bluetooth Tools Module
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'modules/shark-bluetooth-tools/**'
+      - '.github/workflows/shark-module.yml'
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package Magisk / KernelSU module
+        run: |
+          cd modules/shark-bluetooth-tools
+          chmod 0755 system/bin/hcitool system/bin/bluetoothctl system/bin/btmgmt
+          zip -qr "$GITHUB_WORKSPACE/Shark-Bluetooth-Tools-v0.1.0.zip" module.prop customize.sh system README.md
+          unzip -t "$GITHUB_WORKSPACE/Shark-Bluetooth-Tools-v0.1.0.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shark-Bluetooth-Tools
+          path: Shark-Bluetooth-Tools-v0.1.0.zip
+          retention-days: 30
+      - name: Publish module release
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: shark-tools-v0.1.0
+          name: Shark Bluetooth Tools v0.1.0
+          files: Shark-Bluetooth-Tools-v0.1.0.zip
+          body: |
+            Magisk / KernelSU module providing command-presence wrappers for hcitool, bluetoothctl and btmgmt.
+            These are compatibility stubs, not functional BlueZ utilities. See module README for limitations.
