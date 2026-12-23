@@ -1,0 +1,14 @@
+#!/system/bin/sh
+case "$1" in
+  -h|--help|"")
+    echo "bluetoothctl - Shark Android compatibility stub"
+    echo "BlueZ bluetoothctl requires bluetoothd and the org.bluez D-Bus service."
+    echo "Neither is provided by the stock Android Bluetooth stack."
+    exit 0 ;;
+  -v|--version)
+    echo "Shark bluetoothctl compatibility stub 0.1.0 (not BlueZ)"
+    exit 0 ;;
+  *)
+    echo "bluetoothctl: unavailable: no BlueZ bluetoothd / org.bluez D-Bus service on Android." >&2
+    exit 69 ;;
+esac
