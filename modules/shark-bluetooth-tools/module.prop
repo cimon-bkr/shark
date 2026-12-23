@@ -1,0 +1,6 @@
+id=shark-bluetooth-tools
+name=Shark Bluetooth Tools (Command Stubs)
+version=0.1.0
+versionCode=1
+author=cimon-bkr
+description=Provides hcitool, bluetoothctl and btmgmt command names for Android app compatibility checks; not functional BlueZ tools.
