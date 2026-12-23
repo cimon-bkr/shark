@@ -1,0 +1,14 @@
+#!/system/bin/sh
+case "$1" in
+  -h|--help|"")
+    echo "hcitool - Shark Android compatibility stub"
+    echo "BlueZ HCI commands are not implemented on Android."
+    echo "Android uses Fluoride and does not expose a standard BlueZ hciX controller."
+    exit 0 ;;
+  -v|--version)
+    echo "Shark hcitool compatibility stub 0.1.0 (not BlueZ)"
+    exit 0 ;;
+  *)
+    echo "hcitool: unavailable: Android does not provide the BlueZ HCI interface." >&2
+    exit 69 ;;
+esac
