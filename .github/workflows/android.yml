@@ -11,10 +11,12 @@ on:
       - 'gradlew'
       - 'app/**'
       - 'coui/**'
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional GitHub Release tag (example: v2.8-ace5). Leave blank to build artifacts only."
+        description: "Optional APK release tag. Leave blank to build artifacts only."
         required: false
         type: string
 
@@ -25,8 +27,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
+      - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Fetch patched source archive from the published source release
+        if: ${{ github.event_name == 'release' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --pattern "Dolphy-2.8-Ace5-Patched-Source.zip"
+          mkdir -p /tmp/dolphy-source
+          unzip -q Dolphy-2.8-Ace5-Patched-Source.zip -d /tmp/dolphy-source
+          test -d /tmp/dolphy-source/Dolphy-App
+          cp -a /tmp/dolphy-source/Dolphy-App/. .
+          test -f app/build.gradle.kts
+          test -x gradlew || chmod +x gradlew
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -56,18 +71,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+      - name: Publish APK GitHub Release
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || github.event_name == 'release' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag }}
-          name: Dolphy 2.8 Ace 5 — ${{ inputs.release_tag }}
+          tag_name: ${{ github.event_name == 'release' && 'v2.8-ace5' || inputs.release_tag }}
+          name: Dolphy 2.8 Ace 5 — patched build
           generate_release_notes: true
           files: dist/Dolphy-2.8-Ace5-release.apk
           body: |
             Android release-variant APK for the Ace 5 Bluetooth diagnostics patch.
 
-            The Bluetooth Jammer screen is now read-only diagnostics. RFCOMM flooding, pairing/bond manipulation, SDP loops, inquiry cycling, GATT churn/read loops, and BlueZ raw-command probing are removed from this screen.
+            The Bluetooth Jammer screen is now read-only diagnostics. Disruptive RFCOMM, pairing/bond, SDP, inquiry and GATT stress routines, plus BlueZ raw-command probing, were removed from this screen.
 
             Signing: the supplied Gradle configuration uses the Android debug key. This is a test/sideload build, not a production-key release.
 
