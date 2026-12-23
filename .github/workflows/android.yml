@@ -44,6 +44,24 @@ jobs:
           unzip -q Dolphy-2.8-Ace5-Patched-Source.zip -d /tmp/dolphy-source
           test -d /tmp/dolphy-source/Dolphy-App
           cp -a /tmp/dolphy-source/Dolphy-App/. .
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("settings.gradle.kts")
+          s = p.read_text()
+          marker = "pluginManagement {"
+          block = """pluginManagement {
+              resolutionStrategy {
+                  eachPlugin {
+                      if (requested.id.id == "com.google.devtools.ksp") {
+                          useModule("com.google.devtools.ksp:symbol-processing-gradle-plugin:${requested.version}")
+                      }
+                  }
+              }
+          """
+          if marker not in s:
+              raise SystemExit("pluginManagement block not found")
+          p.write_text(s.replace(marker, block, 1))
+          PY
           test -f app/build.gradle.kts
           test -x gradlew || chmod +x gradlew
 
