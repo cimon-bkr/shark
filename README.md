@@ -2,11 +2,17 @@
 
 This repository is the build/release home for the Dolphy 2.8 Ace 5 Bluetooth diagnostics patch.
 
-## Source import is required before CI can build
+## Mobile-only source handoff
 
-The GitHub repository currently contains only its build/release scaffolding. Import the **contents** of the extracted `Dolphy-App/` directory from the patched source ZIP attached to the ChatGPT conversation that prepared this patch. Put the files directly in the repository root (do not put the project inside another nested directory).
+The upstream developer's GitHub account/repository is unavailable, so the patched source archive is the build input. The workflow now accepts that archive as an asset on a **source release**; no PC, Git, Termux, or multi-file upload is needed.
 
-Required root files include `settings.gradle.kts`, `build.gradle.kts`, `gradlew`, `gradle/wrapper/`, `app/`, and `coui/`. Keep the included `LICENSE`, `README.md`, and `CHANGELOG-ACE5.md`.
+1. In the GitHub mobile app or browser, open **cimon-bkr/shark → Releases → Create a new release**.
+2. Use tag `source-v2.8-ace5`.
+3. Attach the patched archive named exactly `Dolphy-2.8-Ace5-Patched-Source.zip`.
+4. Publish the release. This starts the Android build automatically. The workflow extracts the `Dolphy-App/` project from the ZIP and builds both APK variants.
+5. The finished APK is published separately as release `v2.8-ace5`; the source release does not trigger a loop.
+
+The source ZIP must be the patched archive, not the untouched upstream archive.
 
 ## Patch details
 
