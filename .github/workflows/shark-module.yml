@@ -30,7 +30,7 @@ jobs:
           path: Shark-Bluetooth-Tools-v0.1.0.zip
           retention-days: 30
       - name: Publish module release
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: shark-tools-v0.1.0
