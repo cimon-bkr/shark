@@ -1,0 +1,129 @@
+--- a/app/src/main/java/com/droid/dolphy/BluetoothJammerScreen.kt
++++ b/app/src/main/java/com/droid/dolphy/BluetoothJammerScreen.kt
+@@ -57,10 +57,13 @@
+     var devices by remember { mutableStateOf<List<JammerDevice>>(emptyList()) }
+     var isScanning by remember { mutableStateOf(false) }
+     var selectedDevice by remember { mutableStateOf<JammerDevice?>(null) }
++    var permissionGranted by remember { mutableStateOf(false) }
+
+     val permissionLauncher = rememberLauncherForActivityResult(
+         ActivityResultContracts.RequestMultiplePermissions()
+-    ) { _ -> }
++    ) { result ->
++        permissionGranted = result.values.all { it }
++    }
+
+     fun checkPermissions(): Boolean {
+         val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+@@ -92,13 +95,14 @@
+         return
+     }
+
+-    DisposableEffect(Unit) {
++    DisposableEffect(permissionGranted) {
+         var receiver: BroadcastReceiver? = null
+         var adapter: BluetoothAdapter? = null
+         var leCallback: android.bluetooth.le.ScanCallback? = null
+         var leScanner: android.bluetooth.le.BluetoothLeScanner? = null
+
+-        if (checkPermissions()) {
++        if (permissionGranted || checkPermissions()) {
++            permissionGranted = true
+             val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+             adapter = manager.adapter
+             if (adapter?.isEnabled == true) {
+@@ -114,9 +118,12 @@
+                             ?: result.scanRecord?.deviceName
+                             ?: "Unknown"
+                         val info = JammerDevice(name, device.address)
+-                        if (devices.none { d -> d.address == info.address }) {
+-                            devices = devices + info
+-                        }
++                        val existing = devices.indexOfFirst { it.address == info.address }
++                        devices = if (existing < 0) {
++                            devices + info
++                        } else if (devices[existing].name == "Unknown" && info.name != "Unknown") {
++                            devices.toMutableList().also { it[existing] = info }
++                        } else devices
+                     }
+                 }
+                 runCatching { leScanner?.startScan(leCallback) }
+@@ -131,9 +138,12 @@
+                             }
+                             device?.let {
+                                 val info = JammerDevice(it.name ?: "Unknown", it.address)
+-                                if (devices.none { d -> d.address == info.address }) {
+-                                    devices = devices + info
+-                                }
++                                val existing = devices.indexOfFirst { d -> d.address == info.address }
++                                devices = if (existing < 0) {
++                                    devices + info
++                                } else if (devices[existing].name == "Unknown" && info.name != "Unknown") {
++                                    devices.toMutableList().also { list -> list[existing] = info }
++                                } else devices
+                             }
+                         } else if (intent.action == BluetoothAdapter.ACTION_DISCOVERY_FINISHED) {
+                             isScanning = false
+@@ -323,7 +333,7 @@
+     LaunchedEffect(Unit) {
+         isAttacking = true
+         appendLog("Checking Bluetooth status for ${device.name}…")
+-        engine.startJamming(device.address) { msg ->
++        engine.startJamming(device.address, device.name) { msg ->
+             appendLog(msg)
+         }
+     }
+--- a/app/src/main/java/com/droid/dolphy/BluetoothJammerEngine.kt
++++ b/app/src/main/java/com/droid/dolphy/BluetoothJammerEngine.kt
+@@ -17,7 +17,7 @@
+     private var diagnosticsJob: Job? = null
+     @Volatile private var running = false
+
+-    fun startJamming(targetAddress: String, onLog: (String) -> Unit) {
++    fun startJamming(targetAddress: String, fallbackName: String, onLog: (String) -> Unit) {
+         if (running) return
+         running = true
+         diagnosticsJob = scope.launch {
+@@ -38,18 +38,18 @@
+                 running = false
+                 return@launch
+             }
+-            reportDevice(device, onLog)
++            reportDevice(device, fallbackName, onLog)
+             post(onLog, "Android uses its native Bluetooth stack (Fluoride); BlueZ hcitool/l2ping are not used.")
+             while (currentCoroutineContext().isActive && running) {
+                 delay(5000)
+-                if (running) reportDevice(device, onLog)
++                if (running) reportDevice(device, fallbackName, onLog)
+             }
+         }
+     }
+
+     @SuppressLint("MissingPermission")
+-    private suspend fun reportDevice(device: BluetoothDevice, onLog: (String) -> Unit) {
+-        val name = runCatching { device.name }.getOrNull() ?: "(name unavailable)"
++    private suspend fun reportDevice(device: BluetoothDevice, fallbackName: String, onLog: (String) -> Unit) {
++        val name = runCatching { device.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallbackName.takeIf { it.isNotBlank() && it != "Unknown" } ?: "(name unavailable; not advertised/cached)"
+         val bond = runCatching {
+             when (device.bondState) {
+                 BluetoothDevice.BOND_BONDED -> "bonded"
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -32,7 +32,7 @@
+     <string name="ppreview_size_bytes">%1$d B</string>
+     <string name="ble_plugin_modes">Plugins</string>
+
+-    <string name="app_name">Dolphy</string>
++    <string name="app_name">Shark</string>
+
+
+     <string name="nav_bluetooth">Bluetooth</string>
+@@ -640,7 +640,7 @@
+     <string name="zero_u2f_not_supported">U2F is not supported in Android version</string>
+
+
+-    <string name="splash_app_name">Dolphy</string>
++    <string name="splash_app_name">Shark</string>
+
+
+     <string name="ble_smart_home">BLE Smart Home</string>
