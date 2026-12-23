@@ -12,6 +12,7 @@ on:
       - 'app/**'
       - 'coui/**'
       - '.github/workflows/**'
+      - 'patches/**'
   release:
     types: [published]
   workflow_dispatch:
@@ -44,6 +45,7 @@ jobs:
           unzip -q Dolphy-2.8-Ace5-Patched-Source.zip -d /tmp/dolphy-source
           test -d /tmp/dolphy-source/Dolphy-App
           cp -a /tmp/dolphy-source/Dolphy-App/. .
+          git apply patches/shark-native-discovery.patch
           python3 - <<'PY'
           from pathlib import Path
           p = Path("settings.gradle.kts")
@@ -84,13 +86,13 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
           mkdir -p dist
-          cp app/build/outputs/apk/debug/*.apk dist/Dolphy-2.8-Ace5-debug.apk
-          cp app/build/outputs/apk/release/*.apk dist/Dolphy-2.8-Ace5-release.apk
+          cp app/build/outputs/apk/debug/*.apk dist/Shark-debug.apk
+          cp app/build/outputs/apk/release/*.apk dist/Shark-release.apk
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Dolphy-2.8-Ace5-APKs
+          name: Shark-APKs
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -100,14 +102,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag != '' && inputs.release_tag || 'v2.8-ace5' }}
-          name: Dolphy 2.8 Ace 5 — patched build
+          name: Shark — Android Bluetooth diagnostics
           generate_release_notes: true
-          files: dist/Dolphy-2.8-Ace5-release.apk
+          files: dist/Shark-release.apk
           body: |
-            Android release-variant APK for the Ace 5 Bluetooth diagnostics patch.
+            Shark APK fork based on Dolphy 2.8, with Android-native Bluetooth discovery and read-only diagnostics.
 
             The Bluetooth Jammer screen is now read-only diagnostics. Disruptive RFCOMM, pairing/bond, SDP, inquiry and GATT stress routines, plus BlueZ raw-command probing, were removed from this screen.
 
             Signing: the supplied Gradle configuration uses the Android debug key. This is a test/sideload build, not a production-key release.
 
-            See README.md and CHANGELOG-ACE5.md for full details and validation status.
+            The app display name and APK asset are Shark. See README.md and CHANGELOG-ACE5.md for full details and validation status.
