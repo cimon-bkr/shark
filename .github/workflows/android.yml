@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ github.event_name != 'release' || startsWith(github.event.release.tag_name, 'source-') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
