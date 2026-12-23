@@ -1,0 +1,13 @@
+#!/system/bin/sh
+case "$1" in
+  -h|--help|"")
+    echo "btmgmt - Shark Android compatibility stub"
+    echo "BlueZ management socket commands are not implemented on Android."
+    exit 0 ;;
+  -v|--version)
+    echo "Shark btmgmt compatibility stub 0.1.0 (not BlueZ)"
+    exit 0 ;;
+  *)
+    echo "btmgmt: unavailable: Android does not expose the BlueZ management socket." >&2
+    exit 69 ;;
+esac
