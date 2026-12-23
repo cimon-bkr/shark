@@ -1,21 +1,21 @@
-# Dolphy 2.8 Ace 5 patch — changelog
+# Shark — Ace 5 fork changelog
 
-## 2.8-ace5 (unreleased)
+## Native discovery and Shark branding
 
-### Changed
-- Replaced the Bluetooth Jammer engine with read-only Android Bluetooth diagnostics.
-- Reports adapter availability/enabled state, selected device name/address, and bond state.
-- Refreshes state every five seconds; cancels the diagnostic coroutine when stopped.
-- Renamed the module and UI to Bluetooth diagnostics.
+### Added / changed
+- Renamed the Android app label and splash label to **Shark**.
+- Published APK assets are named `Shark-release.apk` and `Shark-debug.apk`.
+- Fixed the Bluetooth scan permission flow: when runtime permissions are granted, scanning starts without requiring the user to leave and reopen the screen.
+- Keep the device list deduplicated while upgrading an entry from **Unknown** to a discovered device name when a later scan result provides one.
+- Pass the selected scan result's name into diagnostics as a fallback when Android's cached remote-device name is unavailable.
+- Use Android's native classic Bluetooth discovery and BLE scanning for nearby-device discovery.
 
-### Removed from this screen
-- 24 parallel RFCOMM loops and repeated data writes.
-- Automatic pairing, bond cancellation, and bond removal.
-- SDP request loops and Bluetooth inquiry cycling.
-- GATT connect/disconnect churn, service discovery, and characteristic read loops.
-- Root/BlueZ binary probing and `l2ping` / `hcitool` execution.
+### Safety scope
+- Discovery is normal OS-managed inquiry/scanning. It is not a connection, pairing, jammer, or flooding operation.
+- The Bluetooth diagnostics engine does not open RFCOMM sockets, initiate pairing, remove bonds, loop SDP requests, connect to GATT, send stress traffic, or execute BlueZ shell commands.
+- This focused patch does not rewrite every other Bluetooth/BLE feature in the upstream app.
 
-### Compatibility and validation
-- Uses Android's native Bluetooth framework; no BlueZ tools required.
-- No kernel, firmware, bootloader, or root-manager changes.
-- Source archive integrity checked. APK compilation and Ace 5 runtime validation are pending; no binary has been released yet.
+### Build / validation
+- CI applies `patches/shark-native-discovery.patch` to the source release archive before building.
+- APK compilation and Ace 5 runtime validation must be confirmed by the current Actions run; do not treat the source patch alone as proof of a working binary.
+- Release APK uses the upstream Gradle debug signing configuration unless a production signing setup is added.
